@@ -1,0 +1,317 @@
+/* ==========================================================================
+   FCA - Animations & Micro-interactions
+   Professional motion design for chess-like feel
+   ========================================================================== */
+
+/* --- Keyframes --- */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes fadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInRight {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-30px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+@keyframes pulseSoft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes spinReverse {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+}
+
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+
+@keyframes glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(192, 57, 43, 0.3); }
+    50% { box-shadow: 0 0 40px rgba(192, 57, 43, 0.5); }
+}
+
+@keyframes evalBarMove {
+    from { left: var(--eval-start, 50%); }
+    to { left: var(--eval-end, 50%); }
+}
+
+@keyframes pieceMove {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+}
+
+@keyframes highlightPulse {
+    0%, 100% { background: rgba(46, 204, 113, 0.2); }
+    50% { background: rgba(46, 204, 113, 0.4); }
+}
+
+@keyframes mistakeFlash {
+    0% { background: rgba(231, 76, 60, 0.1); }
+    50% { background: rgba(231, 76, 60, 0.3); }
+    100% { background: transparent; }
+}
+
+@keyframes toastIn {
+    from { opacity: 0; transform: translateX(100%) translateY(20px); }
+    to { opacity: 1; transform: translateX(0) translateY(0); }
+}
+
+@keyframes toastOut {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(120%); }
+}
+
+@keyframes skeleton {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+@keyframes tabSlide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(0); }
+}
+
+@keyframes borderGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(192, 57, 43, 0); }
+}
+
+/* --- Animation Classes --- */
+.animate-fade-in { animation: fadeIn 0.3s ease-out; }
+.animate-slide-up { animation: slideUp 0.4s ease-out; }
+.animate-slide-down { animation: slideDown 0.4s ease-out; }
+.animate-slide-in-right { animation: slideInRight 0.4s ease-out; }
+.animate-slide-in-left { animation: slideInLeft 0.4s ease-out; }
+.animate-scale-in { animation: scaleIn 0.3s ease-out; }
+
+/* --- Staggered Entrance --- */
+.stagger-1 { animation-delay: 0.05s; }
+.stagger-2 { animation-delay: 0.1s; }
+.stagger-3 { animation-delay: 0.15s; }
+.stagger-4 { animation-delay: 0.2s; }
+.stagger-5 { animation-delay: 0.25s; }
+.stagger-6 { animation-delay: 0.3s; }
+
+/* --- Hover/Tap Transitions --- */
+.hover-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px var(--shadow-strong);
+}
+
+.hover-scale {
+    transition: transform 0.15s ease;
+}
+.hover-scale:hover {
+    transform: scale(1.02);
+}
+
+.hover-scale:active {
+    transform: scale(0.98);
+}
+
+.hover-glow {
+    transition: box-shadow 0.3s ease;
+}
+.hover-glow:hover {
+    box-shadow: 0 0 30px rgba(192, 57, 43, 0.4);
+}
+
+/* --- Focus States --- */
+.focus-ring:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus), 0 0 0 6px var(--bg-primary);
+}
+
+/* --- Loading States --- */
+.skeleton {
+    background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--bg-secondary) 50%, var(--bg-tertiary) 75%);
+    background-size: 200% 100%;
+    animation: skeleton 1.5s ease-in-out infinite;
+    border-radius: var(--radius);
+}
+
+/* --- Page Transitions --- */
+.page-enter {
+    animation: fadeIn 0.3s ease, slideUp 0.4s ease;
+}
+
+.page-exit {
+    animation: fadeOut 0.2s ease, slideDown 0.3s ease;
+}
+
+/* --- Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* --- Specific Component Animations --- */
+
+/* Game Item */
+.game-item {
+    animation: slideInRight 0.3s ease-out backwards;
+}
+.game-item:nth-child(1) { animation-delay: 0.05s; }
+.game-item:nth-child(2) { animation-delay: 0.1s; }
+.game-item:nth-child(3) { animation-delay: 0.15s; }
+.game-item:nth-child(4) { animation-delay: 0.2s; }
+.game-item:nth-child(5) { animation-delay: 0.25s; }
+.game-item:nth-child(6) { animation-delay: 0.3s; }
+.game-item:nth-child(7) { animation-delay: 0.35s; }
+.game-item:nth-child(8) { animation-delay: 0.4s; }
+
+.game-item.selected {
+    animation: borderGlow 2s ease-in-out infinite;
+}
+
+/* Move Row */
+.move-row {
+    animation: fadeIn 0.2s ease-out backwards;
+}
+.move-row.current {
+    animation: highlightPulse 1.5s ease-in-out infinite;
+}
+
+/* Best Move Line */
+.best-move-line {
+    animation: slideInRight 0.3s ease-out backwards;
+}
+.best-move-line.primary {
+    animation: slideInRight 0.3s ease-out, borderGlow 3s ease-in-out infinite;
+}
+
+/* Eval Bar Marker */
+.eval-bar-marker {
+    transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Toast */
+.toast {
+    animation: toastIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.toast.removing {
+    animation: toastOut 0.3s ease-in forwards;
+}
+
+/* Loader */
+.loader-ring {
+    animation: spin 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+.loader-ring:nth-child(2) { animation-delay: -0.4s; }
+.loader-ring:nth-child(3) { animation-delay: -0.8s; }
+
+/* Empty State Icon */
+.empty-icon svg {
+    animation: float 3s ease-in-out infinite;
+}
+
+/* Logo */
+.logo-icon {
+    animation: float 4s ease-in-out infinite;
+}
+
+/* Button Press */
+.btn:active {
+    transform: scale(0.96);
+}
+
+/* Tab Indicator */
+.tab::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 2px;
+    background: var(--accent);
+    transition: width 0.3s ease, left 0.3s ease;
+}
+.tab.active::after {
+    width: 100%;
+    left: 0;
+}
+
+/* Input Focus */
+.input-group:focus-within .input-border {
+    transform: scaleX(1);
+}
+.input-border {
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+/* Board Flip */
+.chessboard.flipping board {
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.chessboard.flipped board {
+    transform: rotate(180deg);
+}
+
+/* Piece Movement */
+.chessboard .piece.moving {
+    animation: pieceMove 0.3s ease-out;
+    z-index: 10;
+}
+
+/* Analysis Panel Entrance */
+.analysis-panel > * {
+    animation: slideUp 0.4s ease-out backwards;
+}
+.analysis-panel .board-section { animation-delay: 0.05s; }
+.analysis-panel .panel-grid { animation-delay: 0.15s; }
+.analysis-panel .move-list-panel { animation-delay: 0.25s; }
