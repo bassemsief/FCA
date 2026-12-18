@@ -1,35 +1,19 @@
 /**
  * Chessboard Manager
- * Integrates chessboard.js with chess.js for move playback and PGN loading
+ * Integrates chessboard.js (local) with chess.js (local) for move playback and PGN loading
  */
 
-import { Chess } from 'chess.js';
-// chessboard.js will be loaded globally via script tag or we'll import it
-// For now, assume it's available as Chessboard
+import { Chess } from '../vendor/chess.js';
 
-let Chessboard = null;
-
-async function loadChessboard() {
-    if (typeof window.Chessboard !== 'undefined') {
-        Chessboard = window.Chessboard;
-        return;
-    }
-    // Load from CDN
-    const script = document.createElement('script');
-    script.src = 'https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js';
-    script.onload = () => {
-        Chessboard = window.Chessboard;
-    };
-    document.head.appendChild(script);
-    await new Promise(resolve => script.onload = resolve);
-}
+// chessboard.js is loaded globally via script tag in index.html
+// We access it via window.Chessboard
 
 export class ChessboardManager {
     constructor() {
         this.chess = new Chess();
         this.board = null;
         this.container = null;
-        this.moveHistory = []; // Array of { san, fen, moveNumber, turn }
+        this.moveHistory = []; // Array of { san, fen, moveNumber, turn, uci }
         this.currentMoveIndex = -1;
         this.onPositionChangeCallback = null;
         this.pieceSet = 'merida';
@@ -41,7 +25,8 @@ export class ChessboardManager {
         this.pieceSet = config.pieceSet || 'merida';
         this.orientation = config.orientation || 'white';
 
-        await loadChessboard();
+        // Wait for chessboard.js to be available
+        await this.waitForChessboard();
 
         // Clear container
         containerEl.innerHTML = '';
@@ -54,7 +39,7 @@ export class ChessboardManager {
         containerEl.appendChild(boardEl);
 
         // Initialize chessboard.js
-        this.board = Chessboard('chessboard', {
+        this.board = window.Chessboard('chessboard', {
             draggable: false,
             position: 'start',
             pieceTheme: `assets/pieces/${this.pieceSet}/{piece}.svg`,
@@ -65,10 +50,22 @@ export class ChessboardManager {
             onSnapEnd: () => {} // Disable drag
         });
 
-        // Add click handler for move navigation
-        boardEl.addEventListener('click', (e) => this.onBoardClick(e));
-
         return this;
+    }
+
+    waitForChessboard() {
+        return new Promise(resolve => {
+            if (window.Chessboard) {
+                resolve();
+                return;
+            }
+            const check = setInterval(() => {
+                if (window.Chessboard) {
+                    clearInterval(check);
+                    resolve();
+                }
+            }, 50);
+        });
     }
 
     loadPgn(pgn) {
@@ -76,7 +73,7 @@ export class ChessboardManager {
         this.chess.reset();
 
         // Try to load PGN
-        const success = this.chess.loadPgn(pgn);
+        const success = this.chess.load_pgn(pgn);
         if (!success) {
             throw new Error('Failed to parse PGN');
         }
@@ -130,12 +127,18 @@ export class ChessboardManager {
             : 'start';
 
         this.board.position(position, false);
-        this.board.orientation(this.moveHistory[this.currentMoveIndex + 1]?.turn === 'b' ? 'black' : 'white');
+
+        // Update orientation based on side to move
+        const nextMove = this.moveHistory[this.currentMoveIndex + 1];
+        if (nextMove) {
+            this.board.orientation(nextMove.turn === 'b' ? 'black' : 'white');
+        }
 
         // Highlight last move
         this.clearHighlights();
         if (this.currentMoveIndex > 0) {
-            const lastMove = this.chess.history({ verbose: true })[this.currentMoveIndex - 1];
+            const history = this.chess.history({ verbose: true });
+            const lastMove = history[this.currentMoveIndex - 1];
             if (lastMove) {
                 this.highlightSquare(lastMove.from, 'last-move');
                 this.highlightSquare(lastMove.to, 'last-move');
@@ -256,7 +259,6 @@ export class ChessboardManager {
     // For future: show best move arrow
     showBestMove(uci) {
         if (!this.board || !uci) return;
-        // chessboard.js doesn't have built-in arrows, would need SVG overlay
         const from = uci.slice(0, 2);
         const to = uci.slice(2, 4);
         this.highlightSquare(from, 'best-move');

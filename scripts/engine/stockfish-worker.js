@@ -18,8 +18,9 @@ async function loadStockfish() {
     // The stockfish.js from unpkg exposes a global Stockfish function
     // We need to load it via importScripts or dynamic import
     try {
-        // Use the stockfish.js loader from our assets
-        const response = await fetch('../assets/stockfish/stockfish.js');
+        // Use the stockfish.js loader from our assets - use absolute path with base href
+        const base = '/FCA/';
+        const response = await fetch(`${base}assets/stockfish/stockfish.js`);
         const code = await response.text();
         eval(code); // This defines global Stockfish
         // stockfish.js creates a global Stockfish factory function

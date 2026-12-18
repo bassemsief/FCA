@@ -3,149 +3,103 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Free Chess Analyzer (FCA) - Professional chess game analysis with Stockfish">
-    <meta name="theme-color" content="#0d1b2a">
+    <meta name="description" content="Free Chess Analyzer - Analyze games with Stockfish">
+    <meta name="theme-color" content="#1a1a1a">
     <title>FCA — Free Chess Analyzer</title>
 
-    <!-- Base href for GitHub Pages subdirectory -->
     <base href="/FCA/">
 
-    <!-- Preload critical assets -->
-    <link rel="preload" href="assets/stockfish/stockfish.wasm" as="fetch" crossorigin>
-    <link rel="preload" href="assets/stockfish/stockfish.js" as="script">
-    <link rel="preconnect" href="https://api.chess.com" crossorigin>
-    <link rel="preconnect" href="https://lichess.org" crossorigin>
-
-    <!-- Fonts: Inter for UI, JetBrains Mono for moves, Cinzel for display -->
-    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" as="style" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <!-- Styles -->
     <link rel="stylesheet" href="styles/main.css">
-    <link rel="stylesheet" href="styles/themes.css">
     <link rel="stylesheet" href="styles/board.css">
-    <link rel="stylesheet" href="styles/animations.css">
 
-    <!-- CSP -->
+    <!-- CSP: allow self, wasm, chess APIs -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://api.chess.com https://lichess.org; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.chess.com https://lichess.org; worker-src 'self' blob:;">
 </head>
 <body>
-    <!-- Animated Background Canvas -->
-    <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
-
-    <!-- Floating Particles Container -->
-    <div id="particles" class="particles" aria-hidden="true"></div>
-
     <div id="app" class="app">
-        <!-- Header -->
-        <header class="header" role="banner">
-            <div class="header-inner">
-                <div class="header-left">
-                    <div class="logo-wrap">
-                        <svg class="logo-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                            <rect x="2" y="2" width="60" height="60" rx="8" stroke="currentColor" stroke-width="2"/>
-                            <path d="M16 16h32v32H16z" stroke="currentColor" stroke-width="2"/>
-                            <path d="M24 24h16v16H24z" fill="currentColor"/>
-                            <path d="M32 16v32M16 32h32" stroke="currentColor" stroke-width="2"/>
-                        </svg>
-                        <div class="logo-text">
-                            <h1 class="logo">FCA</h1>
-                            <span class="logo-subtitle">Free Chess Analyzer</span>
-                        </div>
-                    </div>
-                </div>
+        <!-- Top Bar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <a href="/" class="logo" aria-label="FCA Home">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                        <rect x="1" y="1" width="26" height="26" rx="5" stroke="currentColor" stroke-width="1.5"/>
+                        <rect x="6" y="6" width="16" height="16" stroke="currentColor" stroke-width="1.5"/>
+                        <rect x="10" y="10" width="8" height="8" fill="currentColor"/>
+                        <line x1="14" y1="1" x2="14" y2="27" stroke="currentColor" stroke-width="1.5"/>
+                        <line x1="1" y1="14" x2="27" y2="14" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                    <span class="logo-text">FCA</span>
+                </a>
+                <span class="divider" aria-hidden="true"></span>
+                <nav class="platform-tabs" role="tablist" aria-label="Platform">
+                    <button role="tab" data-platform="chesscom" aria-selected="true" class="tab active">chess.com</button>
+                    <button role="tab" data-platform="lichess" aria-selected="false" class="tab">Lichess</button>
+                </nav>
+            </div>
 
-                <div class="header-center">
-                    <div class="platform-tabs" role="tablist" aria-label="Platform">
-                        <button role="tab" data-platform="chesscom" aria-selected="true" class="tab active">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
-                            <span>chess.com</span>
-                        </button>
-                        <button role="tab" data-platform="lichess" aria-selected="false" class="tab">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"/></svg>
-                            <span>Lichess</span>
-                        </button>
-                    </div>
-
-                    <div class="search-wrap">
-                        <label for="username-input" class="visually-hidden">Chess username</label>
-                        <div class="input-group">
-                            <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-                            <input type="text" id="username-input" placeholder="Enter username…" autocomplete="off" aria-label="Chess username" spellcheck="false">
-                            <span class="input-border"></span>
-                        </div>
-                        <button id="fetch-btn" class="btn btn-primary" aria-label="Fetch and analyze games">
-                            <span class="btn-text">Analyze</span>
-                            <svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-                        </button>
-                    </div>
+            <div class="topbar-center">
+                <div class="search-box">
+                    <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                    <input type="text" id="username-input" placeholder="Enter username…" autocomplete="off" aria-label="Chess username" spellcheck="false">
+                    <button id="clear-input" class="clear-btn" aria-label="Clear" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                 </div>
+            </div>
 
-                <div class="header-right">
-                    <button id="theme-toggle" class="btn btn-ghost" aria-label="Toggle theme" title="Toggle theme (Ctrl+Shift+T)">
-                        <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-                        <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                    </button>
-                </div>
+            <div class="topbar-right">
+                <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Theme (Ctrl+Shift+T)">
+                    <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                    <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
             </div>
         </header>
 
-        <!-- Main Content -->
-        <main class="main-content" role="main">
-            <!-- Game List Sidebar -->
-            <aside class="sidebar" id="game-list-sidebar" role="complementary" aria-label="Game list">
+        <!-- Main Layout -->
+        <main class="main">
+            <!-- Sidebar: Game List -->
+            <aside class="sidebar" id="sidebar" role="complementary" aria-label="Games">
                 <div class="sidebar-header">
-                    <h2 class="sidebar-title">Recent Games</h2>
-                    <div class="sidebar-controls">
-                        <div class="search-mini">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-                            <input type="search" id="game-search" placeholder="Filter…" aria-label="Filter games">
-                        </div>
-                        <select id="game-sort" aria-label="Sort games" class="select-mini">
-                            <option value="date-desc">Newest First</option>
-                            <option value="date-asc">Oldest First</option>
-                            <option value="rating-desc">Highest Rated</option>
-                            <option value="time-class">Time Control</option>
-                        </select>
+                    <h2>Games</h2>
+                    <div class="sidebar-actions">
+                        <input type="search" id="game-search" placeholder="Filter games…" aria-label="Filter games">
                     </div>
                 </div>
 
-                <div class="sidebar-content" id="game-list-content">
+                <div class="sidebar-content" id="sidebar-content">
                     <!-- Empty State -->
                     <div class="empty-state" id="empty-state">
-                        <div class="empty-icon">
-                            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-                                <rect x="2" y="2" width="20" height="20" rx="3"/>
-                                <path d="M7 12l3 3 7-7"/>
-                                <path d="M12 2v20M12 12l5 5"/>
-                            </svg>
-                        </div>
-                        <h3 class="empty-title">Ready to Analyze</h3>
-                        <p class="empty-desc">Enter a chess.com or Lichess username to fetch and analyze their recent games with Stockfish</p>
-                        <div class="empty-examples">
-                            <kbd class="example-user">hikaru</kbd>
-                            <kbd class="example-user">magnuscarlsen</kbd>
-                            <kbd class="example-user">DrNykterstein</kbd>
-                            <kbd class="example-user">penguingm1</kbd>
+                        <svg class="empty-icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <rect x="2" y="2" width="20" height="20" rx="3"/>
+                            <path d="M7 12l3 3 7-7"/>
+                            <path d="M12 2v20M12 12l5 5"/>
+                        </svg>
+                        <h3>Start Analyzing</h3>
+                        <p>Enter a chess.com or Lichess username</p>
+                        <div class="example-users">
+                            <button class="example-user" data-user="hikaru" data-platform="chesscom">hikaru</button>
+                            <button class="example-user" data-user="magnuscarlsen" data-platform="chesscom">magnuscarlsen</button>
+                            <button class="example-user" data-user="DrNykterstein" data-platform="lichess">DrNykterstein</button>
+                            <button class="example-user" data-user="penguingm1" data-platform="lichess">penguingm1</button>
                         </div>
                     </div>
 
-                    <!-- Loading State -->
+                    <!-- Loading -->
                     <div class="loading-state hidden" id="loading-state">
-                        <div class="loader">
-                            <div class="loader-ring"></div>
-                            <div class="loader-ring"></div>
-                            <div class="loader-ring"></div>
-                        </div>
-                        <p>Fetching games from API…</p>
+                        <div class="spinner"></div>
+                        <p>Loading games…</p>
                     </div>
 
-                    <!-- Error State -->
+                    <!-- Error -->
                     <div class="error-state hidden" id="error-state">
-                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                        <h3>Something went wrong</h3>
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        <h3>Error</h3>
                         <p id="error-message"></p>
-                        <button class="btn btn-secondary" id="retry-btn">Try Again</button>
+                        <button class="btn btn-primary" id="retry-btn">Retry</button>
                     </div>
 
                     <!-- Game List -->
@@ -153,127 +107,114 @@
                 </div>
             </aside>
 
-            <!-- Analysis Panel -->
-            <section class="analysis-panel" id="analysis-panel" aria-label="Game analysis">
-                <!-- Board Section -->
-                <div class="board-section">
-                    <div class="board-header">
-                        <div class="game-info" id="game-info">
-                            <div class="game-meta">
-                                <span class="platform-badge" id="game-platform"></span>
-                                <span class="time-control" id="game-time"></span>
-                                <span class="date" id="game-date"></span>
-                            </div>
-                            <div class="players-row" id="game-players"></div>
+            <!-- Analysis Board -->
+            <section class="board-section" id="board-section" aria-label="Analysis board">
+                <!-- Game Header -->
+                <div class="game-header" id="game-header" hidden>
+                    <div class="game-players">
+                        <div class="player white">
+                            <span class="player-name" id="white-name"></span>
+                            <span class="player-rating" id="white-rating"></span>
                         </div>
-                        <div class="board-actions">
-                            <button class="btn btn-ghost btn-sm" id="flip-board" aria-label="Flip board" title="Flip board (F)">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 1-9 9c-2.52 0-4.93-.7-6.74-1.97"/><path d="M3 12a9 9 0 0 1 9-9c2.52 0 4.93.7 6.74 1.97"/><path d="M12 3v18M12 3l4 4M12 3l-4 4"/></svg>
-                            </button>
-                            <button class="btn btn-ghost btn-sm" id="download-pgn" aria-label="Download PGN" title="Download PGN">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            </button>
+                        <div class="vs">vs</div>
+                        <div class="player black">
+                            <span class="player-name" id="black-name"></span>
+                            <span class="player-rating" id="black-rating"></span>
                         </div>
                     </div>
-
-                    <div class="board-container" id="board-container">
-                        <div id="chessboard" class="chessboard" data-piece-set="merida"></div>
-
-                        <!-- Evaluation Bar -->
-                        <div class="eval-bar-wrap" id="eval-bar-wrap" aria-label="Position evaluation" role="img" aria-live="polite">
-                            <div class="eval-bar-bg">
-                                <div class="eval-bar-gradient" id="eval-bar-gradient"></div>
-                                <div class="eval-bar-marker" id="eval-bar-marker" aria-hidden="true"></div>
-                            </div>
-                            <div class="eval-labels">
-                                <span class="eval-label black" id="eval-black">Black winning</span>
-                                <span class="eval-label equal" id="eval-equal">Equal</span>
-                                <span class="eval-label white" id="eval-white">White winning</span>
-                            </div>
-                            <div class="eval-value" id="eval-value">+0.00</div>
-                        </div>
+                    <div class="game-meta">
+                        <span class="meta-item" id="game-time"></span>
+                        <span class="meta-item" id="game-date"></span>
+                        <span class="meta-item platform" id="game-platform"></span>
                     </div>
                 </div>
 
-                <!-- Best Moves Panel -->
-                <div class="panel-grid">
-                    <div class="panel best-moves-panel" id="best-moves-panel">
-                        <div class="panel-header">
-                            <h3 class="panel-title">Best Lines</h3>
-                            <div class="panel-badge" id="analysis-depth">Depth 18</div>
-                        </div>
-                        <div class="best-moves-list" id="best-moves-list" role="list" aria-label="Best move variations"></div>
-                    </div>
+                <!-- Board Container -->
+                <div class="board-wrap">
+                    <div id="chessboard" class="chessboard" data-piece-set="merida"></div>
 
-                    <div class="panel controls-panel" id="controls-panel">
-                        <div class="panel-header">
-                            <h3 class="panel-title">Engine Settings</h3>
+                    <!-- Evaluation Bar -->
+                    <div class="eval-bar-container" id="eval-bar-container" aria-label="Evaluation" role="img" aria-live="polite">
+                        <div class="eval-bar" id="eval-bar">
+                            <div class="eval-bar-fill" id="eval-bar-fill"></div>
+                            <div class="eval-bar-marker" id="eval-bar-marker"></div>
                         </div>
-                        <div class="controls-grid">
-                            <div class="control-row">
-                                <label for="depth-slider" class="control-label">
-                                    Depth <span id="depth-value" class="control-value">18</span>
-                                </label>
-                                <input type="range" id="depth-slider" min="10" max="25" value="18" step="1" aria-label="Analysis depth" class="slider">
-                            </div>
-                            <div class="control-row">
-                                <label for="multipv-select" class="control-label">
-                                    Lines <span id="multipv-value" class="control-value">3</span>
-                                </label>
-                                <select id="multipv-select" aria-label="Number of lines" class="select">
-                                    <option value="1">1 Line</option>
-                                    <option value="2">2 Lines</option>
-                                    <option value="3" selected>3 Lines</option>
-                                    <option value="4">4 Lines</option>
-                                </select>
-                            </div>
-                            <div class="control-row">
-                                <label for="piece-set-select" class="control-label">Piece Style</label>
-                                <select id="piece-set-select" aria-label="Piece set" class="select">
-                                    <option value="merida">Merida (Classic)</option>
-                                    <option value="alpha">Alpha (Modern)</option>
-                                    <option value="chessnut">Chessnut</option>
-                                </select>
-                            </div>
-                            <div class="control-row">
-                                <label class="control-label checkbox-label">
-                                    <input type="checkbox" id="auto-analyze" checked aria-label="Auto-analyze on move change">
-                                    <span class="checkmark"></span>
-                                    Auto-analyze
-                                </label>
-                            </div>
-                            <div class="control-row">
-                                <label class="control-label checkbox-label">
-                                    <input type="checkbox" id="show-eval" checked aria-label="Show evaluation bar">
-                                    <span class="checkmark"></span>
-                                    Show Eval Bar
-                                </label>
-                            </div>
+                        <div class="eval-labels">
+                            <span>Black</span>
+                            <span>Equal</span>
+                            <span>White</span>
+                        </div>
+                        <div class="eval-value" id="eval-value">+0.00</div>
+                    </div>
+                </div>
+
+                <!-- Controls Row -->
+                <div class="controls-row">
+                    <div class="controls-left">
+                        <div class="control-item">
+                            <label for="depth-slider">Depth</label>
+                            <input type="range" id="depth-slider" min="10" max="22" value="18" aria-label="Analysis depth">
+                            <span id="depth-value" class="control-value">18</span>
+                        </div>
+                        <div class="control-item">
+                            <label for="multipv-select">Lines</label>
+                            <select id="multipv-select" aria-label="Number of lines">
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3" selected>3</option>
+                                <option value="4">4</option>
+                            </select>
                         </div>
                     </div>
+                    <div class="controls-center">
+                        <div class="move-nav" role="group" aria-label="Navigation">
+                            <button class="icon-btn" id="go-start" aria-label="First move" title="Home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="18 18 12 12 18 6"/><line x1="6" y1="12" x2="18" y2="12"/></svg></button>
+                            <button class="icon-btn" id="go-prev" aria-label="Previous move" title="←"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="15 18 9 12 15 6"/></svg></button>
+                            <button class="icon-btn" id="go-next" aria-label="Next move" title="→"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="9 18 15 12 9 6"/></svg></button>
+                            <button class="icon-btn" id="go-end" aria-label="Last move" title="End"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 18 12 12 6 6"/><line x1="6" y1="12" x2="18" y2="12"/></svg></button>
+                        </div>
+                    </div>
+                    <div class="controls-right">
+                        <div class="control-item" style="flex-direction: row-reverse; gap: 8px;">
+                            <label for="piece-set-select">Pieces</label>
+                            <select id="piece-set-select" aria-label="Piece set">
+                                <option value="merida">Merida</option>
+                                <option value="alpha">Alpha</option>
+                                <option value="chessnut">Chessnut</option>
+                            </select>
+                        </div>
+                        <button class="icon-btn" id="flip-board" aria-label="Flip board" title="Flip (F)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 1-9 9c-2.52 0-4.93-.7-6.74-1.97"/><path d="M3 12a9 9 0 0 1 9-9c2.52 0 4.93.7 6.74 1.97"/><path d="M12 3v18M12 3l4 4M12 3l-4 4"/></svg></button>
+                        <button class="icon-btn" id="download-pgn" aria-label="Download PGN" title="Download PGN"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Best Lines + Move List -->
+            <aside class="panel" id="panel" role="complementary" aria-label="Analysis">
+                <!-- Best Lines -->
+                <div class="panel-section" id="best-lines-section">
+                    <div class="panel-header">
+                        <h3>Best Lines</h3>
+                        <span class="panel-badge" id="depth-badge">Depth 18</span>
+                    </div>
+                    <div class="best-lines" id="best-lines" role="list" aria-label="Best move variations"></div>
                 </div>
 
                 <!-- Move List -->
-                <div class="panel move-list-panel" id="move-list-panel">
+                <div class="panel-section" id="move-list-section">
                     <div class="panel-header">
-                        <h3 class="panel-title">Move List</h3>
-                        <div class="move-nav" role="group" aria-label="Move navigation">
-                            <button class="btn btn-ghost btn-icon" id="go-start" aria-label="First move" title="First move (Home)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="18 18 12 12 18 6"/><line x1="6" y1="12" x2="18" y2="12"/></svg></button>
-                            <button class="btn btn-ghost btn-icon" id="go-prev" aria-label="Previous move" title="Previous (←)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="15 18 9 12 15 6"/></svg></button>
-                            <button class="btn btn-ghost btn-icon" id="go-next" aria-label="Next move" title="Next (→)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="9 18 15 12 9 6"/></svg></button>
-                            <button class="btn btn-ghost btn-icon" id="go-end" aria-label="Last move" title="Last move (End)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 18 12 12 6 6"/><line x1="6" y1="12" x2="18" y2="12"/></svg></button>
-                        </div>
+                        <h3>Moves</h3>
                     </div>
                     <div class="move-list" id="move-list" role="listbox" aria-label="Move list"></div>
                 </div>
-            </section>
+            </aside>
         </main>
-
-        <!-- Toast Container -->
-        <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
     </div>
 
-    <!-- Module Entry Point -->
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <!-- Module Entry -->
     <script type="module" src="scripts/main.js"></script>
 </body>
 </html>

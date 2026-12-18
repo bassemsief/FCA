@@ -8,32 +8,35 @@ const DEFAULT_SETTINGS = {
     depth: 18,
     multipv: 3,
     theme: 'system', // 'light', 'dark', 'system'
-    pieceSet: 'merida'
+    pieceSet: 'merida',
+    autoAnalyze: true,
+    showEvalBar: true
 };
 
 export class Controls {
     constructor() {
         this.settings = { ...DEFAULT_SETTINGS };
-        this.container = null;
         this.callbacks = {
             depth: [],
             multipv: [],
             theme: [],
-            pieceSet: []
+            pieceSet: [],
+            autoAnalyze: [],
+            showEvalBar: []
         };
     }
 
-    init(containerEl) {
-        this.container = containerEl;
+    init() {
         this.loadSettings();
 
         // Cache DOM elements
         this.depthSlider = document.getElementById('depth-slider');
         this.depthValue = document.getElementById('depth-value');
         this.multipvSelect = document.getElementById('multipv-select');
-        this.multipvValue = document.getElementById('multipv-value');
         this.pieceSetSelect = document.getElementById('piece-set-select');
         this.themeToggle = document.getElementById('theme-toggle');
+        this.autoAnalyzeCheckbox = document.getElementById('auto-analyze');
+        this.showEvalCheckbox = document.getElementById('show-eval');
 
         // Apply saved settings to UI
         this.applySettingsToUI();
@@ -47,7 +50,6 @@ export class Controls {
 
         this.multipvSelect.addEventListener('change', (e) => {
             const value = parseInt(e.target.value, 10);
-            this.multipvValue.textContent = value;
             this.setSetting('multipv', value);
         });
 
@@ -93,7 +95,6 @@ export class Controls {
         this.depthSlider.value = this.settings.depth;
         this.depthValue.textContent = this.settings.depth;
         this.multipvSelect.value = this.settings.multipv;
-        this.multipvValue.textContent = this.settings.multipv;
         this.pieceSetSelect.value = this.settings.pieceSet;
     }
 
@@ -138,27 +139,18 @@ export class Controls {
         return { ...this.settings };
     }
 
-    onDepthChange(callback) {
-        this.callbacks.depth.push(callback);
-    }
-
-    onMultiPVChange(callback) {
-        this.callbacks.multipv.push(callback);
-    }
-
-    onThemeChange(callback) {
-        this.callbacks.theme.push(callback);
-    }
-
-    onPieceSetChange(callback) {
-        this.callbacks.pieceSet.push(callback);
-    }
+    onDepthChange(callback) { this.callbacks.depth.push(callback); }
+    onMultiPVChange(callback) { this.callbacks.multipv.push(callback); }
+    onThemeChange(callback) { this.callbacks.theme.push(callback); }
+    onPieceSetChange(callback) { this.callbacks.pieceSet.push(callback); }
+    onAutoAnalyzeChange(callback) { this.callbacks.autoAnalyze.push(callback); }
+    onShowEvalBarChange(callback) { this.callbacks.showEvalBar.push(callback); }
 
     notifyCallbacks(key, value) {
         this.callbacks[key]?.forEach(cb => cb(value));
     }
 
     destroy() {
-        this.callbacks = { depth: [], multipv: [], theme: [], pieceSet: [] };
+        this.callbacks = { depth: [], multipv: [], theme: [], pieceSet: [], autoAnalyze: [], showEvalBar: [] };
     }
 }

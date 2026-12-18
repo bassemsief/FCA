@@ -1,6 +1,6 @@
 /**
  * FCA - Main Application
- * Orchestrates all components
+ * Clean, chess.com-style analysis board
  */
 
 import { ChessComAPI } from './api/chesscom.js';
@@ -10,6 +10,11 @@ import { AnalysisPanel } from './ui/analysis-panel.js';
 import { GameList } from './ui/game-list.js';
 import { Controls } from './ui/controls.js';
 import { stockfish } from './engine/stockfish.js';
+
+// Load chessboard.js globally
+const chessboardScript = document.createElement('script');
+chessboardScript.src = 'scripts/vendor/chessboard.js';
+document.head.appendChild(chessboardScript);
 
 class App {
     constructor() {
@@ -27,9 +32,11 @@ class App {
 
         // DOM elements
         this.usernameInput = null;
-        this.fetchBtn = null;
+        this.clearInputBtn = null;
         this.platformTabs = null;
         this.toastContainer = null;
+        this.sidebar = null;
+        this.gameHeader = null;
     }
 
     async init() {
@@ -41,9 +48,11 @@ class App {
 
     cacheDOM() {
         this.usernameInput = document.getElementById('username-input');
-        this.fetchBtn = document.getElementById('fetch-btn');
+        this.clearInputBtn = document.getElementById('clear-input');
         this.platformTabs = document.querySelectorAll('.platform-tabs .tab');
         this.toastContainer = document.getElementById('toast-container');
+        this.sidebar = document.getElementById('sidebar');
+        this.gameHeader = document.getElementById('game-header');
     }
 
     bindEvents() {
@@ -55,7 +64,15 @@ class App {
         // Username input with debounce
         this.usernameInput.addEventListener('input', (e) => {
             this.username = e.target.value.trim();
+            this.clearInputBtn.hidden = !this.username;
             this.debouncedFetch();
+        });
+
+        this.clearInputBtn.addEventListener('click', () => {
+            this.usernameInput.value = '';
+            this.username = '';
+            this.clearInputBtn.hidden = true;
+            this.usernameInput.focus();
         });
 
         this.usernameInput.addEventListener('keypress', (e) => {
@@ -63,9 +80,6 @@ class App {
                 this.fetchGames();
             }
         });
-
-        // Fetch button
-        this.fetchBtn.addEventListener('click', () => this.fetchGames());
 
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => this.handleGlobalKeydown(e));
@@ -77,6 +91,48 @@ class App {
                 this.controls.cycleTheme();
             }
         });
+
+        // Mobile sidebar toggle
+        this.setupMobileSidebar();
+
+        // Board controls
+        document.getElementById('flip-board')?.addEventListener('click', () => this.boardManager.flip());
+        document.getElementById('download-pgn')?.addEventListener('click', () => this.downloadPGN());
+    }
+
+    setupMobileSidebar() {
+        if (window.innerWidth < 900) {
+            const header = document.querySelector('.topbar');
+            const toggleBtn = document.createElement('button');
+            toggleBtn.className = 'icon-btn mobile-menu-btn';
+            toggleBtn.setAttribute('aria-label', 'Toggle game list');
+            toggleBtn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>';
+            header.insertBefore(toggleBtn, header.firstChild);
+
+            const overlay = document.createElement('div');
+            overlay.className = 'sidebar-overlay';
+            document.body.appendChild(overlay);
+
+            toggleBtn.addEventListener('click', () => {
+                this.sidebar.classList.toggle('open');
+                overlay.classList.toggle('visible');
+            });
+
+            overlay.addEventListener('click', () => {
+                this.sidebar.classList.remove('open');
+                overlay.classList.remove('visible');
+            });
+
+            // Close sidebar when game selected on mobile
+            const originalSelectGame = this.selectGame.bind(this);
+            this.selectGame = (game) => {
+                originalSelectGame(game);
+                if (window.innerWidth < 900) {
+                    this.sidebar.classList.remove('open');
+                    overlay.classList.remove('visible');
+                }
+            };
+        }
     }
 
     async initComponents() {
@@ -88,15 +144,15 @@ class App {
 
         // Initialize analysis panel
         this.analysisPanel = new AnalysisPanel();
-        this.analysisPanel.init(document.getElementById('analysis-panel'), this.boardManager);
+        this.analysisPanel.init(this.boardManager);
 
         // Initialize game list
         this.gameList = new GameList();
-        this.gameList.init(document.getElementById('game-list-sidebar'), (game) => this.selectGame(game));
+        this.gameList.init(document.getElementById('sidebar'), (game) => this.selectGame(game));
 
         // Initialize controls
         this.controls = new Controls();
-        this.controls.init(document.getElementById('controls'));
+        this.controls.init();
 
         // Wire controls to components
         this.controls.onDepthChange((depth) => this.analysisPanel.setDepth(depth));
@@ -110,35 +166,8 @@ class App {
         document.getElementById('go-next').addEventListener('click', () => this.boardManager.nextMove());
         document.getElementById('go-end').addEventListener('click', () => this.boardManager.goToEnd());
 
-        // Mobile sidebar toggle (if needed)
-        this.setupMobileSidebar();
-    }
-
-    setupMobileSidebar() {
-        // Add hamburger menu for mobile
-        if (window.innerWidth < 1024) {
-            const header = document.querySelector('.header');
-            const toggleBtn = document.createElement('button');
-            toggleBtn.className = 'btn btn-icon mobile-menu-toggle';
-            toggleBtn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>';
-            toggleBtn.setAttribute('aria-label', 'Toggle game list');
-            header.insertBefore(toggleBtn, header.firstChild);
-
-            const sidebar = document.getElementById('game-list-sidebar');
-            const overlay = document.createElement('div');
-            overlay.className = 'sidebar-overlay';
-            document.body.appendChild(overlay);
-
-            toggleBtn.addEventListener('click', () => {
-                sidebar.classList.toggle('open');
-                overlay.classList.toggle('visible');
-            });
-
-            overlay.addEventListener('click', () => {
-                sidebar.classList.remove('open');
-                overlay.classList.remove('visible');
-            });
-        }
+        // Keyboard navigation on board
+        document.addEventListener('keydown', (e) => this.boardManager.handleKeyDown(e));
     }
 
     applySavedState() {
@@ -148,6 +177,7 @@ class App {
         if (lastUsername) {
             this.usernameInput.value = lastUsername;
             this.username = lastUsername;
+            this.clearInputBtn.hidden = !this.username;
         }
         if (lastPlatform) {
             this.setPlatform(lastPlatform);
@@ -189,8 +219,6 @@ class App {
         }
         this.abortController = new AbortController();
 
-        this.fetchBtn.disabled = true;
-        this.fetchBtn.textContent = 'Loading...';
         this.gameList.showLoading(true);
 
         try {
@@ -219,8 +247,6 @@ class App {
             this.showToast('Failed to fetch games', 'error');
         } finally {
             if (!this.abortController.signal.aborted) {
-                this.fetchBtn.disabled = false;
-                this.fetchBtn.textContent = 'Analyze';
                 this.gameList.showLoading(false);
             }
         }
@@ -233,24 +259,83 @@ class App {
             // Load PGN into board
             this.boardManager.loadPgn(game.pgn);
 
-            // Update page title
-            document.title = `${game.white.username} vs ${game.black.username} - FCA`;
+            // Update game header
+            this.updateGameHeader(game);
 
             // Show analysis panel (hide empty state)
-            document.getElementById('analysis-panel').classList.add('has-game');
+            this.gameHeader.hidden = false;
 
             // Start analysis of current position
             this.analysisPanel.analyzePosition(this.boardManager.getFen());
 
-            // Close mobile sidebar
-            const sidebar = document.getElementById('game-list-sidebar');
-            sidebar.classList.remove('open');
-            const overlay = document.querySelector('.sidebar-overlay');
-            if (overlay) overlay.classList.remove('visible');
+            // Build move list
+            this.renderMoveList(game);
         } catch (error) {
             console.error('Game load error:', error);
             this.showToast('Failed to load game', 'error');
         }
+    }
+
+    updateGameHeader(game) {
+        const myColor = game.white.username.toLowerCase() === game.opponent.toLowerCase() ? 'white' : 'black';
+        const myResult = myColor === 'white' ? game.white.result : game.black.result;
+        const resultClass = myResult === 'win' ? 'win' : myResult === 'loss' ? 'loss' : 'draw';
+
+        document.getElementById('white-name').textContent = game.white.username;
+        document.getElementById('white-rating').textContent = game.white.rating;
+        document.getElementById('black-name').textContent = game.black.username;
+        document.getElementById('black-rating').textContent = game.black.rating;
+        document.getElementById('game-time').textContent = game.timeControl;
+        document.getElementById('game-date').textContent = new Date(game.date).toLocaleDateString(undefined, {
+            month: 'short', day: 'numeric', year: 'numeric'
+        });
+        document.getElementById('game-platform').textContent = game.platform === 'chess.com' ? 'chess.com' : 'Lichess';
+    }
+
+    renderMoveList(game) {
+        const moveList = document.getElementById('move-list');
+        const history = this.boardManager.getMoveHistory();
+
+        if (!history.length) {
+            moveList.innerHTML = '<div style="color:var(--text-muted);padding:16px;text-align:center;">No moves</div>';
+            return;
+        }
+
+        moveList.innerHTML = history.map((move, i) => {
+            const isCurrent = i === this.boardManager.currentMoveIndex;
+            const moveClass = move.turn === 'w' ? 'move-white' : 'move-black';
+            const evalData = this.analysisPanel.moveEvaluations.get(i);
+            const classification = evalData ? `<span class="move-classification ${evalData.classification}">${evalData.classification === 'inaccuracy' ? '?!' : evalData.classification === 'mistake' ? '?' : '??'}</span>` : '';
+
+            return `
+                <div class="move-row ${isCurrent ? 'current' : ''}" data-move-index="${i}" role="option" tabindex="0">
+                    <span class="move-number">${move.moveNumber}.</span>
+                    <span class="move-white">${move.turn === 'w' ? move.san : ''}</span>
+                    <span class="move-black">${move.turn === 'b' ? move.san : ''}</span>
+                    <span class="move-eval"></span>
+                    ${classification}
+                </div>
+            `;
+        }).join('');
+
+        // Add click listeners
+        moveList.querySelectorAll('.move-row').forEach(row => {
+            row.addEventListener('click', () => {
+                const index = parseInt(row.dataset.moveIndex, 10);
+                this.boardManager.goToMove(index);
+            });
+        });
+    }
+
+    downloadPGN() {
+        if (!this.currentGame) return;
+        const blob = new Blob([this.currentGame.pgn], { type: 'application/x-chess-pgn' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${this.currentGame.white.username}_vs_${this.currentGame.black.username}.pgn`;
+        a.click();
+        URL.revokeObjectURL(url);
     }
 
     handleGlobalKeydown(e) {
@@ -277,15 +362,14 @@ class App {
             case ' ':
                 e.preventDefault();
                 // Show best move
-                this.showBestMove();
+                this.analysisPanel.analyzePosition(this.boardManager.getFen());
+                break;
+            case 'f':
+            case 'F':
+                e.preventDefault();
+                this.boardManager.flip();
                 break;
         }
-    }
-
-    showBestMove() {
-        // Trigger analysis if not already analyzing
-        const fen = this.boardManager.getFen();
-        this.analysisPanel.analyzePosition(fen);
     }
 
     showToast(message, type = 'info') {
@@ -295,7 +379,7 @@ class App {
         this.toastContainer.appendChild(toast);
 
         setTimeout(() => {
-            toast.style.animation = 'slideIn 0.3s ease reverse';
+            toast.classList.add('removing');
             setTimeout(() => toast.remove(), 300);
         }, 4000);
     }

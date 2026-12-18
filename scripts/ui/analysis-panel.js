@@ -9,7 +9,6 @@ export class AnalysisPanel {
     constructor() {
         this.stockfish = stockfish;
         this.boardManager = null;
-        this.container = null;
         this.depth = 18;
         this.multipv = 3;
         this.currentFen = null;
@@ -18,32 +17,35 @@ export class AnalysisPanel {
         this.isAnalyzing = false;
         this.lastAnalysis = null;
         this.moveEvaluations = new Map(); // moveIndex -> evaluation
+        this.autoAnalyze = true;
+        this.showEvalBar = true;
     }
 
-    init(containerEl, boardManager) {
-        this.container = containerEl;
+    init(boardManager) {
         this.boardManager = boardManager;
 
         // Cache DOM elements
         this.evalBarFill = document.getElementById('eval-bar-fill');
         this.evalBarMarker = document.getElementById('eval-bar-marker');
         this.evalValue = document.getElementById('eval-value');
-        this.bestMovesList = document.getElementById('best-moves-list');
+        this.evalBarContainer = document.getElementById('eval-bar-container');
+        this.bestLinesContainer = document.getElementById('best-lines');
         this.depthSlider = document.getElementById('depth-slider');
         this.depthValue = document.getElementById('depth-value');
         this.multipvSelect = document.getElementById('multipv-select');
-        this.multipvValue = document.getElementById('multipv-value');
+        this.depthBadge = document.getElementById('depth-badge');
+        this.moveListContainer = document.getElementById('move-list');
 
         // Setup controls
         this.depthSlider.addEventListener('input', (e) => {
             this.depth = parseInt(e.target.value, 10);
             this.depthValue.textContent = this.depth;
+            this.depthBadge.textContent = `Depth ${this.depth}`;
             this.reanalyzeCurrentPosition();
         });
 
         this.multipvSelect.addEventListener('change', (e) => {
             this.multipv = parseInt(e.target.value, 10);
-            this.multipvValue.textContent = this.multipv;
             this.reanalyzeCurrentPosition();
         });
 
@@ -62,17 +64,25 @@ export class AnalysisPanel {
         this.depth = depth;
         this.depthSlider.value = depth;
         this.depthValue.textContent = depth;
+        this.depthBadge.textContent = `Depth ${depth}`;
     }
 
     setMultiPV(multipv) {
         this.multipv = multipv;
         this.multipvSelect.value = multipv;
-        this.multipvValue.textContent = multipv;
+    }
+
+    setAutoAnalyze(enabled) {
+        this.autoAnalyze = enabled;
+    }
+
+    setShowEvalBar(show) {
+        this.showEvalBar = show;
+        this.evalBarContainer.style.display = show ? 'flex' : 'none';
     }
 
     updateTheme() {
         // Theme changes are handled via CSS custom properties
-        // Just trigger a re-render of eval bar if needed
         if (this.lastAnalysis) {
             this.renderEvalBar(this.lastAnalysis);
         }
@@ -84,7 +94,9 @@ export class AnalysisPanel {
         // Debounce rapid position changes
         clearTimeout(this.debounceTimer);
         this.debounceTimer = setTimeout(() => {
-            this.analyzePosition(fen);
+            if (this.autoAnalyze) {
+                this.analyzePosition(fen);
+            }
         }, 100);
     }
 
@@ -111,8 +123,8 @@ export class AnalysisPanel {
     }
 
     reanalyzeCurrentPosition() {
+        this.analysisCache.clear(); // Clear cache when params change
         if (this.currentFen) {
-            this.analysisCache.clear(); // Clear cache when params change
             this.analyzePosition(this.currentFen);
         }
     }
@@ -127,14 +139,13 @@ export class AnalysisPanel {
 
         // Render
         this.renderEvalBar(data);
-        this.renderBestMoves(data);
+        this.renderBestLines(data);
         this.classifyCurrentMove(data);
     }
 
     onEngineError(message) {
         this.isAnalyzing = false;
         console.error('Engine error:', message);
-        // Could show user-facing error
     }
 
     renderEvalBar(data) {
@@ -155,7 +166,7 @@ export class AnalysisPanel {
         // Update value text
         this.evalValue.textContent = this.formatScore(bestLine.score);
         this.evalValue.style.color = score > 20 ? 'var(--eval-white)' :
-                                     score < -20 ? 'var(--eval-black)' : 'var(--eval-equal)';
+                                     score < -20 ? 'var(--eval-black)' : 'var(--text)';
     }
 
     scoreToCp(score) {
@@ -169,7 +180,6 @@ export class AnalysisPanel {
 
     cpToPercentage(cp) {
         // Sigmoid-like mapping: 0cp = 50%, +300cp = ~85%, -300cp = ~15%
-        // Using tanh for smooth curve
         const normalized = Math.tanh(cp / 300);
         return Math.round((normalized + 1) * 50);
     }
@@ -186,22 +196,28 @@ export class AnalysisPanel {
         return '0.00';
     }
 
-    renderBestMoves(data) {
+    renderBestLines(data) {
         if (!data.lines || !data.lines.length) {
-            this.bestMovesList.innerHTML = '<div class="no-lines">Analyzing...</div>';
+            this.bestLinesContainer.innerHTML = '<div class="no-lines">Analyzing…</div>';
             return;
         }
 
-        this.bestMovesList.innerHTML = data.lines.map((line, i) => {
-            const moves = line.pv.slice(0, 6).join(' '); // Show first 6 moves
+        this.bestLinesContainer.innerHTML = data.lines.map((line, i) => {
+            const moves = line.pv.slice(0, 8).join(' '); // Show first 8 moves
             const score = this.formatScore(line.score);
             const isPrimary = i === 0;
+            const scoreClass = line.score.type === 'cp' ?
+                (line.score.value > 20 ? 'white' : line.score.value < -20 ? 'black' : 'equal') :
+                (line.score.value > 0 ? 'white' : 'black');
 
             return `
-                <div class="best-move-line ${isPrimary ? 'primary' : ''}">
-                    <span class="pv-number">${i + 1}.</span>
-                    <span class="pv-moves">${moves}</span>
-                    <span class="pv-eval">${score} (d=${data.depth})</span>
+                <div class="best-line ${isPrimary ? 'primary' : ''}" role="listitem">
+                    <div class="best-line-header">
+                        <span class="line-number">${i + 1}.</span>
+                        <span class="line-eval ${scoreClass}">${score}</span>
+                        <span class="line-depth">d${data.depth}</span>
+                    </div>
+                    <div class="line-moves">${moves || '—'}</div>
                 </div>
             `;
         }).join('');
@@ -215,27 +231,18 @@ export class AnalysisPanel {
 
         if (currentIndex < 0 || currentIndex >= history.length) return;
 
-        // Get evaluation before and after this move
-        const move = history[currentIndex];
-        const prevFen = currentIndex > 0 ? history[currentIndex - 1].fen : 'start';
-        const currentFen = move.fen;
-
-        // We need to compare evaluations
-        // For now, just mark the current move in the move list
-        this.updateMoveListClassifications(currentIndex, data);
+        // We'll do move classification when we have before/after evaluations
+        // For now, just update the move list highlighting
+        this.updateMoveListHighlight(currentIndex);
     }
 
-    updateMoveListClassifications(currentIndex, currentAnalysis) {
-        const moveList = document.getElementById('move-list');
-        if (!moveList) return;
+    updateMoveListHighlight(currentIndex) {
+        const moveRows = this.moveListContainer?.querySelectorAll('.move-row');
+        if (!moveRows) return;
 
-        // Update current move highlight
-        moveList.querySelectorAll('.move-row').forEach((row, i) => {
+        moveRows.forEach((row, i) => {
             row.classList.toggle('current', i === currentIndex);
         });
-
-        // TODO: Add classification icons based on evaluation changes
-        // This requires storing previous evaluations
     }
 
     // Called when a move is classified (after analysis of before/after)
@@ -255,13 +262,10 @@ export class AnalysisPanel {
     }
 
     renderMoveClassification(moveIndex, classification) {
-        const moveList = document.getElementById('move-list');
-        if (!moveList) return;
+        const moveRows = this.moveListContainer?.querySelectorAll('.move-row');
+        if (!moveRows || !moveRows[moveIndex]) return;
 
-        const rows = moveList.querySelectorAll('.move-row');
-        const row = rows[moveIndex];
-        if (!row) return;
-
+        const row = moveRows[moveIndex];
         let classEl = row.querySelector('.move-classification');
         if (!classEl) {
             classEl = document.createElement('span');
