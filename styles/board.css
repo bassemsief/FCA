@@ -1,0 +1,236 @@
+/* ==========================================================================
+   FCA - Board Styles
+   chessboard.js customization, piece rendering, board interactions
+   ========================================================================== */
+
+/* --- chessboard.js Overrides --- */
+.chessboard {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    max-width: var(--board-max-size);
+    aspect-ratio: 1 / 1;
+}
+
+.chessboard board {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.chessboard square {
+    position: absolute;
+    width: 12.5%;
+    height: 12.5%;
+    box-sizing: border-box;
+}
+
+.chessboard square:last-child {
+    border-right: none;
+}
+
+/* Light/Dark squares */
+.chessboard square.white-1,
+.chessboard square.white-2,
+.chessboard square.white-3,
+.chessboard square.white-4,
+.chessboard square.white-5,
+.chessboard square.white-6,
+.chessboard square.white-7,
+.chessboard square.white-8 {
+    background: var(--bg-board-light) !important;
+}
+
+.chessboard square.black-1,
+.chessboard square.black-2,
+.chessboard square.black-3,
+.chessboard square.black-4,
+.chessboard square.black-5,
+.chessboard square.black-6,
+.chessboard square.black-7,
+.chessboard square.black-8 {
+    background: var(--bg-board-dark) !important;
+}
+
+/* Coordinates */
+.chessboard .coordinates {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    font-family: var(--font-ui);
+    font-size: 0.65rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+}
+
+.chessboard .coordinates .rank,
+.chessboard .coordinates .file {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chessboard .coordinates .rank {
+    width: 20px;
+    height: 12.5%;
+}
+
+.chessboard .coordinates .file {
+    width: 12.5%;
+    height: 20px;
+}
+
+/* Pieces */
+.chessboard .piece {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 12.5%;
+    height: 12.5%;
+    pointer-events: none;
+    user-select: none;
+    transition: transform 0.1s ease;
+    image-rendering: auto;
+}
+
+.chessboard .piece img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Drag overlay (disabled for analysis) */
+.chessboard .piece.dragging {
+    opacity: 0.8;
+    z-index: 10;
+    transform: scale(1.15);
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+}
+
+/* Highlights */
+.chessboard .highlight {
+    position: absolute;
+    width: 12.5%;
+    height: 12.5%;
+    pointer-events: none;
+    z-index: 5;
+    border-radius: 2px;
+}
+
+.chessboard .highlight.last-move {
+    background: rgba(255, 255, 0, 0.3);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 0, 0.5);
+}
+
+.chessboard .highlight.check {
+    background: rgba(231, 76, 60, 0.4);
+    box-shadow: inset 0 0 0 2px var(--loss);
+}
+
+.chessboard .highlight.best-move {
+    background: rgba(46, 204, 113, 0.2);
+    box-shadow: inset 0 0 0 2px var(--win);
+}
+
+.chessboard .highlight.move-hint {
+    background: rgba(52, 152, 219, 0.2);
+}
+
+/* Move arrows (SVG overlay) */
+.chessboard .arrows {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 8;
+}
+
+/* Promotion dialog */
+.chessboard .promotion-dialog {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    gap: 4px;
+    padding: 8px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 24px var(--shadow-strong);
+    z-index: 20;
+}
+
+.chessboard .promotion-dialog .piece {
+    width: 48px;
+    height: 48px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background var(--transition);
+}
+
+.chessboard .promotion-dialog .piece:hover {
+    background: var(--bg-tertiary);
+}
+
+/* --- Board Size Responsive --- */
+@media (max-width: 767px) {
+    .chessboard {
+        max-width: 100%;
+    }
+    .board-container {
+        padding: 1rem;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+    .chessboard {
+        max-width: 480px;
+    }
+}
+
+@media (min-width: 1024px) and (max-width: 1439px) {
+    .chessboard {
+        max-width: 560px;
+    }
+}
+
+@media (min-width: 1440px) {
+    .chessboard {
+        max-width: 640px;
+    }
+}
+
+/* --- Orientation Flip Animation --- */
+.chessboard.flipping board {
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.chessboard.flipped board {
+    transform: rotate(180deg);
+}
+
+/* --- Square Selection Feedback --- */
+.chessboard square.selected {
+    box-shadow: inset 0 0 0 3px var(--focus);
+    z-index: 6;
+}
+
+/* --- Prelimation Move Highlight --- */
+.chessboard square.premove {
+    background: rgba(52, 152, 219, 0.3) !important;
+}
+
+/* --- Piece Set Specific --- */
+/* Merida pieces are loaded via pieceTheme in JS */
+.chessboard[data-piece-set="merida"] .piece img {
+    /* Merida SVGs are optimized for small sizes */
+}
+
+/* Alpha pieces (future) */
+.chessboard[data-piece-set="alpha"] .piece img {
+    /* Alpha SVGs when added */
+}

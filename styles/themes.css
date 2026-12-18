@@ -1,0 +1,91 @@
+/* ==========================================================================
+   FCA - Theme Variables
+   Dark/Light theme overrides
+   ========================================================================== */
+
+/* --- Dark Theme --- */
+[data-theme="dark"] {
+    --bg-primary: #1a1a2e;
+    --bg-secondary: #16213e;
+    --bg-tertiary: #1f2a4a;
+    --bg-board-light: #769656;
+    --bg-board-dark: #4a6b3a;
+    --text-primary: #eaeaea;
+    --text-secondary: #aaa;
+    --text-muted: #777;
+    --accent: #e74c3c;
+    --accent-hover: #c0392b;
+    --accent-light: #4a1a1a;
+    --border: #2a2a4a;
+    --border-strong: #3a3a5a;
+    --shadow: rgba(0, 0, 0, 0.3);
+    --shadow-strong: rgba(0, 0, 0, 0.5);
+    --eval-white: #2ecc71;
+    --eval-black: #e74c3c;
+    --eval-equal: #f1c40f;
+    --focus: #3498db;
+}
+
+/* --- High Contrast Mode --- */
+@media (prefers-contrast: high) {
+    :root {
+        --border: currentColor;
+        --border-strong: currentColor;
+        --shadow: transparent;
+        --shadow-strong: transparent;
+    }
+    [data-theme="dark"] {
+        --bg-primary: #000;
+        --bg-secondary: #111;
+        --bg-tertiary: #222;
+        --text-primary: #fff;
+        --text-secondary: #ccc;
+        --accent: #ff4444;
+    }
+}
+
+/* --- Theme Toggle Button States --- */
+#theme-toggle .icon-sun {
+    display: none;
+}
+
+#theme-toggle .icon-moon {
+    display: block;
+}
+
+[data-theme="dark"] #theme-toggle .icon-sun {
+    display: block;
+}
+
+[data-theme="dark"] #theme-toggle .icon-moon {
+    display: none;
+}
+
+/* --- Piece Set Theming (for future Alpha set) --- */
+[data-piece-set="alpha"] .chessboard .piece {
+    /* Alpha piece set will use different SVGs */
+}
+
+/* --- Print Styles --- */
+@media print {
+    .header,
+    .sidebar,
+    .controls,
+    .move-list-container,
+    .eval-bar-container,
+    .best-moves,
+    .toast-container {
+        display: none !important;
+    }
+    .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+    }
+    .main-content {
+        grid-template-columns: 1fr;
+    }
+    .chessboard {
+        box-shadow: none;
+        border: 1px solid #000;
+    }
+}
